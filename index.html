@@ -775,6 +775,28 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 @media(max-width:359px){.stagebar #openroad svg:last-child{display:none}.stagebar #openroad,.stagebar .pagination span{white-space:nowrap}.stagebar .pagination{font-size:12px;gap:3px}.stagebar #openroad svg:first-child{width:14px}.stagebar .pagination button{width:38px;min-height:40px}}
 
 
+.mvpNumbers,.layoutTools{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px}
+.mvpNumbers b{color:#0e6950}.mvpNumbers span{color:#52617b}
+.mvpPeople{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:7px 0 10px}
+.mvpPeople i{font-style:normal;text-align:center;font-weight:bold;background:#e8edf6;border-radius:7px;color:#5a6580;padding:4px 0}
+.mvpPeople .taken{color:white;background:#108165}
+.mvpFormula{font-size:14px;text-align:center}.mvpFormula b{font-size:18px;color:#126654}
+.mvpTrack{height:11px;position:relative;border-radius:8px;background:#e6eaf5;margin-top:10px}
+.mvpTrack i{height:100%;display:block;border-radius:8px;background:#2aaf8d}
+.mvpTrack:after{content:'';position:absolute;left:80%;top:-3px;height:17px;width:2px;background:#263773}
+.mvpGoal{font-size:12px;font-weight:700;width:40%;margin:5px 0 0 60%;text-align:center;color:#344388}
+.layoutTools button{color:#354cbf;background:#edf2ff;font-size:13px;min-height:38px;border-radius:9px;padding:4px 9px;font-weight:650}
+.layoutPreview{border:1px solid #b6c2da;border-radius:12px;height:205px;overflow:hidden;display:flex;flex-direction:column;background:white}
+.layoutScroll{overflow:auto;min-height:0;flex:1;scrollbar-width:thin}
+.layoutScroll:focus-visible{outline-offset:-3px}
+.layoutPhoto{display:flex;align-items:center;justify-content:center;background:#eff2f8;color:#516582;gap:6px;font-size:13px;height:70px}
+.picture .layoutPhoto svg{width:40px}
+.layoutButton{background:#4156c7;color:white;border-radius:7px;margin:7px 9px;width:calc(100% - 18px);min-height:37px;font-size:14px;font-weight:700;flex:none}
+.layoutText{display:grid;gap:5px;font-size:13px;line-height:1.6;padding:9px 12px 16px;color:#4d607c}
+.layoutText span{margin-top:9px;border-top:1px solid #d9dfea;padding-top:7px;font-weight:650;color:#273553}
+.layoutNote{font-size:13px;color:#414d65;line-height:1.5}
+
+
 </style>
 </head>
 <body>
@@ -1118,8 +1140,36 @@ const demo=(id,s)=>{
  case '103':case '302':x=slide('예약할 수량',id==='302'?1:0,4,2,'개');y=slide('남은 재고',0,4,2,'개');a=x>0&&x<=2&&x<=y;show(stock(y)+line(chip('1개 이상',x?'yes':'stop'),chip('2개 이하',x<=2?'yes':'stop'),chip('재고 충분',x<=y?'yes':'stop')),a?'세 조건을 모두 통과했어요. 예약 후 '+(y-x)+'개가 남아요.':!x?'한 개 이상 골라야 해요.':x>2?'재고가 많아도 1인 한도는 2개예요.':'재고가 부족해 주문을 받을 수 없어요.');break
  case '104':case '315':x=select('두 건이 동시에 도착해요','동시에 읽기/잠그고 처리');show(path('phone:민지','bread:마지막 1개','phone:준호')+line(chip('민지 승인','yes'),chip(x?'준호 품절':'준호도 승인',x?'idle':'stop')),x?'두 번째 요청은 기다렸다가 재고 0을 읽어요. 한 건만 승인돼요.':'둘 다 1개로 읽어 2건을 승인했어요. 빵 1개가 부족해요.');break
  case '105':x=select('수령 시각을 바꿔 보세요','16시/17시/18시');show(tile('식빵 1개','오늘 '+(16+x)+'시','예약 연습'),'선택한 시간이 확인 화면에 반영돼요. 실제 주문은 생기지 않아요.');break
- case '106':x=slide('예약자 8명 중 수령',0,8,6,'명');show(pool(x,8)+meter('수령률',x*12.5,100,'%','mint'),(x>=7?'목표를 넘었어요.':'목표에 못 미쳐요.')+' 80%가 목표라면 8명 중 7명 이상이 찾아가야 해요.');break
- case '107':x=select('예약 버튼 위치','사진 아래/화면 하단 고정');a='<div class="outlinebox">사진</div>';b='<div class="mockcta">예약하기</div>';show(portrait('배치 미리보기',a+(x?'':b)+tag('상품 정보 · 수령 시각')+(x?b:'')),x?'스크롤해도 아래 버튼이 보이도록 설계했어요.':'상품 설명을 길게 읽으면 버튼이 위로 사라져요.');break
+
+ case '106':{
+ const n=slide('예약자 8명 중 수령',0,8,6,'명'),rate=n*12.5
+ const heads=many(8,i=>'<i class="'+(i<n?'taken':'')+'">'+(i<n?'✓':'–')+'</i>')
+ const chart=`<div class="mvpGraph">
+ <div class="mvpNumbers"><b>수령 ${n}명</b><span>미수령 ${8-n}명</span></div>
+ <div class="mvpPeople" aria-hidden="true">${heads}</div>
+ <div class="mvpFormula">${n} ÷ 8 × 100 = <b>${rate}%</b></div>
+ <div class="mvpTrack" aria-hidden="true"><i style="width:${rate}%"></i></div>
+ <div class="mvpGoal">목표 80%</div></div>`
+ const verdict=rate<80?'목표까지 '+(80-rate)+'%포인트 남았어요.':'목표보다 '+(rate-80)+'%포인트 높아요.'
+ show(chart,verdict+' '+(n===8?'모두 찾아갔어요. 한 명 줄여도 목표를 넘을까요?':'한 명의 차이는 12.5%포인트예요.'))
+ break
+ }
+ case '107':{
+ const fixed=select('예약 버튼 위치','사진 아래/화면 하단 고정')
+ const btn='<button type="button" class="layoutButton">예약하기</button>'
+ const view=`<div class="layoutTools"><b>배치 미리보기</b><button type="button" data-wirejump>맨 아래 보기 ↓</button></div>
+ <div class="layoutPreview">
+ <div class="layoutScroll" tabindex="0" role="region" aria-label="상품 설명을 위아래로 움직여 보세요">
+ <div class="layoutPhoto">${bread}상품 사진</div>${fixed?'':btn}
+ <div class="layoutText"><b>우유 식빵 · 3,000원</b>
+ <span>상품 설명</span>부드러운 결이 살아 있는 식빵이에요. 매일 오후에 구워요.
+ <span>수령 안내</span>오후 4시부터 6시까지 원하는 시각을 골라 주세요.
+ <span>매장에서 찾을 때</span>예약 번호를 보여 주고 빵을 받으세요.</div>
+ </div>${fixed?btn:''}</div>
+ <small class="layoutNote">설명 끝까지 내려서 버튼이 보이는지 비교해 보세요.</small>`
+ show(view,fixed?'버튼을 스크롤 영역 밖에 두면 설명 끝에서도 바로 누를 수 있어요.':'버튼이 사진과 함께 움직여요. 설명을 다 읽은 뒤에는 위로 돌아가야 해요.')
+ break
+ }
  case '108':route('예약할 때 생긴 일','정상/품절/시간 마감',[['bread:식빵','phone:17시','+check:번호 12','선택에서 완료까지 바로 이어지는 해피 패스예요.'],['bread:식빵','!lock:품절','undo:다른 빵','재고가 없어 메뉴로 되돌아가요.'],['bread:식빵','!lock:17시 마감','undo:시간 변경','빵은 유지하고 시간만 다시 고르면 돼요.']]);break
  case '110':x=slide('예약 버튼을 누른 횟수',1,5,2,'회');y=select('같은 주문 구별하기','끔/켬');show(items(Array.from({length:x},(_,i)=>'요청 '+(i+1)),y?1:x)+meter('생성된 주문',y?1:x,5,'건',y?'mint':''),y?'같은 요청은 이미 만든 주문을 돌려줘요.':'누를 때마다 새 주문이 생겨요.');break
  case '111':x=select('이번 출시 범위','예약/쿠폰 추가/배송도 추가');y=[5,8,14][x];show(meter('최초 계획',5,14,'일')+meter('변경 후',y,14,'일',x?'amber':'mint'),x?'추가 기능으로 '+(y-5)+'일 더 필요해요. 일정을 늘리거나 기능을 미뤄야 해요.':'예약 기능 하나는 5일 일정에 맞아요.');break
@@ -1317,6 +1367,23 @@ function markup(id,seed={}){
  return '<section class="experiment" data-sim="'+id+'" data-start="'+esc(JSON.stringify(seed)).replaceAll('"','&quot;')+'"><div class="livehead"><b>'+icon('hand',16)+' 직접 해 보기</b><button type="button" data-restart aria-label="이 실습 처음으로">↺ 처음으로</button></div><div class="switchboard">'+controls.map(inputMarkup).join('')+'</div><div class="simresult" aria-live="polite"><div class="picture">'+result+'</div><div class="explain">'+esc(reason)+'</div></div></section>'
 }
 const memory=new WeakMap()
+document.addEventListener('scroll',e=>{
+ const pane=e.target
+ if(!pane.matches?.('.layoutScroll'))return
+ const box=pane.closest('.picture')
+ if(!box)return
+ const end=pane.scrollTop+pane.clientHeight>=pane.scrollHeight-2
+ box.querySelector('[data-wirejump]').textContent=end?'맨 위 보기 ↑':'맨 아래 보기 ↓'
+ const note=box.querySelector('.layoutNote')
+ note.textContent=end?(pane.querySelector('.layoutButton')?'버튼이 위로 사라졌어요. 맨 위로 돌아가 볼까요?':'설명을 끝까지 읽어도 예약 버튼이 보여요.'):'설명 끝까지 내려서 버튼이 보이는지 비교해 보세요.'
+},true)
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-wirejump],.layoutButton')
+ if(!b)return
+ const box=b.closest('.picture'),pane=box.querySelector('.layoutScroll')
+ if(b.matches('.layoutButton'))box.querySelector('.layoutNote').textContent='버튼을 찾았어요! 배치만 시험하므로 주문은 생기지 않아요.'
+ else pane.scrollTop=pane.scrollTop+pane.clientHeight>=pane.scrollHeight-2?0:pane.scrollHeight
+})
 function update(el,control,reset=false){
  let id=el.dataset.sim
  let s=reset||!memory.has(el)?JSON.parse(el.dataset.start):memory.get(el)
