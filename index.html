@@ -816,6 +816,24 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 @media(max-width:370px){.syncView i svg{width:10px}.gitCopy small{font-size:11px}}
 
 
+.picture .labPrompt{background:#f1f4ff;color:#28396e;padding:9px 11px;border-radius:10px;min-width:0}
+.picture .labPrompt>div{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.picture .labPrompt b,.promptTrial b{font-size:14px}
+.picture .labPrompt p{font-size:13px;color:#273763;line-height:1.55;white-space:pre-line;margin:6px 0 0;padding:0}
+.labPrompt .copier{display:inline-flex;align-items:center;justify-content:center;gap:4px;background:white;border:1px solid #cbd5f8;color:#3046b3;padding:4px 8px;font-size:12px;min-height:35px;border-radius:8px}
+.promptTrial{padding:2px;font-size:13px}
+.promptTrial small{display:block;font-size:12px;color:#53627c;line-height:1.5;margin:6px 0}
+.trialQty,.promptCases{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.trialQty button{padding:5px 0;min-height:38px;color:#37457b;font-size:13px;background:white;border:1px solid #c7d2f8;border-radius:9px}
+.trialQty button[aria-pressed=true]{background:#4255c9;color:white;font-weight:bold}
+.tryReceipt{display:flex;flex-wrap:wrap;gap:5px 9px;align-items:center;margin:8px 0;border-radius:10px;padding:8px 9px;font-size:12px}
+.tryReceipt b{margin-right:auto}
+.picture .tryReceipt svg{height:24px;width:24px}
+.promptCases span{text-align:center;font-size:12px;font-weight:650;line-height:1.45;padding:5px 0;border-radius:7px}
+.tryReceipt,.promptCases span{background:#ffecdf;color:#8a370b}
+.tryReceipt.ok,.promptCases span.ok{background:#ddf7ee;color:#135e4b}
+
+
 </style>
 </head>
 <body>
@@ -1334,7 +1352,25 @@ const demo=(id,s)=>{
  case '917':check('통신 방식과 인증서','HTTPS 정상/인증서 문제/HTTP',['손님|TLS 보호|서버 연결','손님|검증 실패|!중단','손님|보호 없음|!주의'],['서버 신원을 확인하고 보호된 통로를 사용해요.','인증서 검증이 실패하면 연결을 중단해요.','HTTP만 쓰면 TLS로 통신 내용을 보호하지 않아요.'],'phone lock');break
  case '918':x=select('거점에 사진이 있나요?','첫 방문/재방문/복사본 만료');show(path('phone:손님','cloud:근처 거점',x===1?'+screen:바로 표시':'db:원본 요청')+meter('원본 요청',x===1?0:1,1,'회'),x===1?'유효한 복사본을 사용해 원본으로 가지 않아요.':'거점에서 원본 정보를 받아 채워야 해요.');break
  case '1001':case '1012':x=slide('관련 코드',1000,6000,4000,'토큰',500);y=select('대화 기록','전부/관련 내용만/요약');a=[3500,1200,500][y];b=1000+x+a;show('<div class="strips">'+[1000,x,a,Math.max(0,8000-b)].map((v,i)=>'<i style="width:'+v/Math.max(8000,b)*100+'%"></i>').join('')+'</div>'+tag('규칙 1,000 + 코드 '+x+' + 대화 '+a)+line(chip(b>8000?'한도 초과 '+(b-8000):'여유 '+(8000-b)+'토큰',b>8000?'stop':'yes')),'가정한 한도는 8,000토큰이에요. '+(b>8000?'대화를 줄이거나 필요한 코드만 남겨요.':'관련 없는 자료를 빼면 답변에 쓸 공간이 늘어요.'));break
- case '1003':case '1736':x=select('AI에 전달할 내용','목표만/규칙 추가/검사도 추가');show(items(['예약 만들기','1~2개','경계값 테스트'],x+1)+quote('요청문','빵을 예약하게 해 줘.'+(x?' 1~2개만 허용해.':'')+(x===2?' 0·1·2·3개 결과도 보여 줘.':'')),['조건이 비어 있어 중요한 판단이 남아요.','같은 규칙을 다음 작업에도 적용할 수 있어요.','결과를 검토할 기준까지 정해졌어요.'][x]);break
+ case '1003':case '1736':{
+ const rules=id==='1003',mode=select(rules?'프로젝트에 남길 내용':'AI에 전달할 내용','목표만/규칙 추가/검사도 추가')
+ const prompt=rules?'# 빵집 예약 기능\n- 우유 식빵 예약을 지원한다.'+(mode?'\n- 한 주문에 1~2개 정수만 허용한다.':'')+(mode===2?'\n- 0·1·2·3개 검사 결과를 보고한다. 실행하지 못한 검사는 구분한다.':''):'우유 식빵 예약 화면을 만들어 줘.'+(mode?' 수량은 한 주문에 1~2개 정수만 허용해.':'')+(mode===2?' 0·1·2·3개를 각각 시험하고 예상과 실제 결과를 비교해 줘. 실행하지 못한 검사는 따로 표시해.':'')
+ const qty=s.tryQty??3
+ const accept=q=>q>=1&&(!mode||q<=2)
+ const outcome=q=>accept(q)?'접수':'거절'
+ const option=q=>`<button type="button" data-tryqty="${q}" aria-pressed="${q===qty}">${q}개</button>`
+ const expected=['거절','접수','접수','거절']
+ const cases=expected.map((answer,q)=>({q,ok:answer===outcome(q),actual:outcome(q)}))
+ const report=mode===2?'<div class="promptCases">'+cases.map(({q,ok,actual})=>'<span class="'+(accept(q)?'ok':'')+'">'+q+'개<br>'+(ok?'✓':'✕')+actual+'</span>').join('')+'</div>':''
+ const guide=rules?'이 파일을 읽는 도구에 “프로젝트 규칙에 따라 예약 기능을 만들어 줘”라고 요청한 예예요.':'요청을 바꾸고 같은 수량으로 비교해 보세요.'
+ const data=`<div class="prompt labPrompt"><div><b>${rules?'AGENTS.md 초안':'AI 요청문'}</b><button class="copier">${icon('copy',14)} 복사</button></div><p>${esc(prompt)}</p></div>
+ <div class="promptTrial"><b>결과 예시 · 모의 예약</b><small>${guide}</small>
+ <div class="trialQty" role="group" aria-label="시험할 수량">${[0,1,2,3].map(option).join('')}</div>
+ <div class="tryReceipt ${accept(qty)?'ok':''}">${bread}<b>${qty}개 · ${outcome(qty)}</b>${accept(qty)?'예약 가능':!qty?'최소 1개':'최대 2개'}</div>
+ ${mode===2?'<small>모의 검사 · 예상과 일치 '+cases.filter(c=>c.ok).length+' / 4</small>'+report:'<small>검사 보고서를 요청하지 않았어요.</small>'}</div>`
+ show(data,[ '최대 수량을 정하지 않아 이 예시는 3개도 받아요. AI마다 다른 선택을 할 수 있어요.', '상한을 명시했어요. 2개와 3개를 번갈아 눌러 차이를 보세요.', '한도 바로 안팎을 모두 시험했어요. 실무에서는 AI가 실제로 실행한 기록도 확인하세요.'][mode])
+ break
+ }
  case '1004':case '1005':x=select('등록한 절차를 불러 보세요',['/review','/test','/release']);show([path('lab:변경 읽기','gear:위험 확인','check:검토 의견'),path('box:시험 자료','gear:테스트','chart:통과율'),path('box:버전 확인','check:검사 확인','screen:출시안')][x],'예시 명령 하나로 '+['리뷰','테스트','출시 준비'][x]+' 절차를 선택했어요. 실제 도구는 실행하지 않아요.');break
  case '1006':filter('MCP 연결 범위','연결 전/조회 허용/편집도 허용','이슈 읽기/이슈 수정/저장소 관리',[[],[0],[0,1]],['연결할 도구가 없어요.','열린 이슈를 읽고 요약할 수 있어요.','이슈 수정 권한을 더해도 저장소 관리 권한은 없어요.']);break
  case '1007':case '1008':{
@@ -1474,6 +1510,14 @@ function update(el,control,reset=false){
  if(screen.innerHTML!==result)screen.innerHTML=result
  el.querySelector('.explain').textContent=reason
 }
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-tryqty]')
+ if(!btn)return
+ const el=btn.closest('.experiment'),qty=Number(btn.dataset.tryqty)
+ const state=memory.get(el)||JSON.parse(el.dataset.start)
+ state.tryQty=qty;memory.set(el,state);update(el)
+ el.querySelector('[data-tryqty="'+qty+'"]').focus({preventScroll:true})
+})
 document.addEventListener('input',e=>{if(e.target.matches('.experiment [data-val]'))update(e.target.closest('.experiment'),e.target)})
 document.addEventListener('click',e=>{
  const b=e.target.closest('.experiment button')
