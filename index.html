@@ -729,6 +729,19 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 .bdevice .trialCompare .btext{margin-top:12px;padding:7px 10px;width:100%;border:1px solid #cdd7fa;border-radius:10px;background:#f1f4ff;min-height:42px;font-size:14px}
 .bdevice .bcheckrow.bfail{animation:none}
 
+.quizTools,.endquiz{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.quizTools{margin-top:6px}
+.feedback .quizTools a,.quizTools button,[data-quizback]{font-size:14px;line-height:1.4;display:inline-flex;gap:5px;align-items:center;font-weight:650;min-height:40px;color:#3148b7;border-radius:9px;margin:0;text-align:left}
+.quizTools button:not(#retry),[data-quizback]{border:1px solid #c3cff8;background:#f1f4ff;padding:7px 10px}
+.quizTools button:hover,[data-quizback]:hover{background:#e9eeff}
+.endquiz .quizTools button{max-width:100%}
+.problem{scroll-margin-top:calc(var(--head) + 18px)}
+.problem:focus{outline:2px solid #95a8fb;outline-offset:5px;border-radius:10px}
+.entry>div>[data-quizback]{margin-bottom:10px}
+.entry>[data-quizback]{grid-column:1/-1;justify-self:start}
+@media(min-width:781px){.entry>[data-quizback]{display:none}}
+
+
 </style>
 </head>
 <body>
@@ -2130,7 +2143,9 @@ function route(){
  const hash=location.hash.slice(1),id=Number(hash.split('-')[0]),n=book[id-1]&&Number.isInteger(id)?id:1
  openMenu(false);list.hidden=true;query.value=''
  if(n!==page){page=n;render(n)}
- const target=document.getElementById(hash)
+ const target=reviewTarget(hash,n)
+ if(target?.matches('.problem'))target.focus({preventScroll:true})
+ if(target&&hash.includes('-review-'))target.querySelector('[data-quizback]')?.focus({preventScroll:true})
  all('.located').forEach(el=>el.classList.remove('located'))
  if(target&&main.contains(target))target.classList.add('located')
  if(target?.tagName==='DETAILS')target.open=true
@@ -2268,16 +2283,49 @@ try{
  const saved=JSON.parse(localStorage.getItem(progressKey)||'{}')
  for(let n=1;n<=16;n++)if(Array.isArray(saved[n]))answers[n]=saved[n].slice(0,3).map(x=>[0,1,2].includes(x)?x:undefined)
 }catch{}
+// Index inside the original topic, one destination per chapter question.
+const quizDestinations=['132','213','222','212','222','221','112','122','121','211','111','111','111','111','222','313']
+function quizRef(n,i){
+ const g=book[n-1].quiz[i][5],k=Number(quizDestinations[n-1][i])
+ return {id:[n,g,k].join('-'),name:book[n-1].gs[g-1].a[k-1][0].split(' · ')[0]}
+}
+function reviewTarget(hash,n){
+ all('[data-quizback]').forEach(a=>a.remove())
+ const match=hash.match(/^(\d+-\d+-\d+)-review-([123])$/)
+ if(!match)return document.getElementById(hash)
+ const [,id,q]=match
+ if(quizRef(n,Number(q)-1).id!==id)return null
+ const target=document.getElementById(id)
+ if(!target)return null
+ const link=`<a href="#${n}-quiz-${q}" data-quizback>${icon('left',14)} 퀴즈 Q${q}로 돌아가기</a>`
+ target.firstElementChild.insertAdjacentHTML('afterbegin',link)
+ target.insertAdjacentHTML('beforeend',link)
+ return target
+}
+function revisitQuiz(btn){
+ const host=$('.quiz'),a=answers[page]
+ const one=btn.dataset.repeatq
+ const indexes=one!==undefined?[Number(one)]:a.map((x,i)=>x>0?i:-1).filter(i=>i>=0)
+ if(!indexes.length)return
+ for(const i of indexes)if(a[i]>0)a[i]=undefined
+ try{localStorage.setItem(progressKey,JSON.stringify(answers))}catch{}
+ host.innerHTML=quizHTML(page)
+ const hash='#'+page+'-quiz-'+(indexes[0]+1)
+ if(location.hash===hash)route()
+ else location.hash=hash
+}
+
+
 function quizHTML(n){
  const a=answers[n]||(answers[n]=[]),qs=book[n-1].quiz
  const done=a.filter(v=>v!==undefined).length,score=a.filter(v=>v===0).length
  return `<div class="meta"><h2>분야 퀴즈</h2><span class="scores" aria-live="polite">${done===3?'정답 '+score+' / 3':done+' / 3 풀이'}</span></div>`+qs.map(([q,x,y,z,why,g],i)=>{
- const picked=a[i],tried=picked!==undefined,pos=order[(n-1)*3+i]
- return `<div class="problem" role="group" aria-labelledby="q${i}"><div class="question" id="q${i}"><span>Q${i+1}</span>${esc(q)}</div><div class="options">${[0,1,2].map(j=>{
+ const ref=quizRef(n,i),picked=a[i],tried=picked!==undefined,pos=order[(n-1)*3+i]
+ return `<div class="problem" id="${n}-quiz-${i+1}" tabindex="-1" role="group" aria-labelledby="q${i}"><div class="question" id="q${i}"><span>Q${i+1}</span>${esc(q)}</div><div class="options">${[0,1,2].map(j=>{
  const k=(3+j-pos)%3,correct=tried&&k===0,wrong=tried&&k!==0&&k===picked
  return `<button data-q="${i}" data-answer="${k}" ${tried?'disabled':''} class="${correct?'good':wrong?'wrong':''}"><b>${['A','B','C'][j]}</b>${esc([x,y,z][k])}${correct?' ✓ 정답':wrong?' ✕ 내 선택':''}</button>`
- }).join('')}</div><div aria-live="polite">${tried?`<div class="feedback"><strong>${picked===0?'맞았어요.':['A','B','C'][pos]+'가 정답이에요.'}</strong> ${esc(why)} <a href="#${n}-${g}">관련 설명 ${icon('up',13)}</a></div>`:''}</div></div>`
- }).join('')+`<div class="row endquiz"><span>전체 48문제 중 ${Object.values(answers).flat().filter(x=>x!==undefined).length}문제 풀이 · 정답 ${Object.values(answers).flat().filter(x=>x===0).length}개</span><button class="plain" id="retry" ${done?'':'disabled'}>이 분야 다시 풀기</button></div>`
+ }).join('')}</div><div aria-live="polite">${tried?`<div class="feedback"><strong>${picked===0?'맞았어요.':['A','B','C'][pos]+'가 정답이에요.'}</strong> ${esc(why)} <div class="quizTools"><a href="#${ref.id}-review-${i+1}">${esc(ref.name)} 복습 ${icon('up',13)}</a>${picked>0?'<button data-repeatq="'+i+'">이 문제 다시 풀기</button>':''}</div></div>`:''}</div></div>`
+ }).join('')+`<div class="row endquiz"><span>전체 48문제 중 ${Object.values(answers).flat().filter(x=>x!==undefined).length}문제 풀이 · 정답 ${Object.values(answers).flat().filter(x=>x===0).length}개</span><div class="quizTools">${done-score>1?'<button id="retryWrong">틀린 '+(done-score)+'문제 다시 풀기</button>':''}<button class="plain" id="retry" ${done?'':'disabled'}>이 분야 전체 다시 풀기</button></div></div>`
 }
 const dialog=$('#basics'),findbasic=$('#findbasic')
 function basicList(filter='',key=-1){
@@ -2316,6 +2364,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
  if(b.classList.contains('copier'))copyText(b)
+ if(b.dataset.repeatq!==undefined||b.id==='retryWrong'){revisitQuiz(b);return}
  if(b.dataset.q!==undefined||b.id==='retry'){
  const reset=b.id==='retry',idx=Number(b.dataset.q),host=$('.quiz')
  if(reset)answers[page]=[]
