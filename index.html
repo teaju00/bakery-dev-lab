@@ -834,6 +834,19 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 .tryReceipt.ok,.promptCases span.ok{background:#ddf7ee;color:#135e4b}
 
 
+.planLoop .bchoices{margin:9px 0}.planLoop .bchoices button{font-size:13px;padding:6px 3px;min-width:65px}
+.planLoop p,.planOutput p{margin:6px 0 9px;font-size:14px;line-height:1.6;color:#37445e}
+.planLoop .planBar{display:flex;overflow:hidden;border-radius:10px;height:12px;margin:8px 0}
+.planBar i:first-child,.planLegend span:first-child::before{background:#138365}
+.planBar i:nth-child(2),.planLegend span:nth-child(2)::before{background:#d68822}
+.planBar i:last-child,.planLegend span:last-child::before{background:#7788af}
+.planLoop .planLegend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:#3f5369;margin:0 0 10px}
+.planLegend span:before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:3px}
+.bsrc .planLoop small{display:block;font-weight:500;line-height:1.6;color:#4f5c72;font-size:13px}
+.planOutput,.planSample{font-size:14px}
+.planSample,.planOutput>div{border-radius:10px;background:#eef2ff;color:#2c4299;font-weight:700;padding:10px 12px;margin:8px 0 12px;text-align:center}
+
+
 </style>
 </head>
 <body>
@@ -1892,7 +1905,7 @@ const go=(n,label,cl='')=>`<a class="${cl}" href="${hash(n)}">${label}</a>`
 const link=n=>`<a class="tryapp" href="${hash(course.phaseNo(n)+1)}"><span class="tinyloaf">${bread}</span><span><b>AI와 빵집 예약 앱 만들기</b><small>${course.phaseNo(n)+1}단계 · ${titles[course.phaseNo(n)]}</small></span><strong>앱 실습 ${icon('right',16)}</strong></a>`
 const cash=v=>v.toLocaleString('ko-KR')+'원'
 const unit=3000,base=8
-const initial=()=>({goals:{},batch:1,limit:2,qty:1,time:17,apiQty:2,apiSeen:false,apiCarry:0,trialOffset:1,orders:[],pay:'shop',payFail:false,notify:true,alert:'',bad:false,report:null,live:false,panel:'customer',core:false,reset:false})
+const initial=()=>({goals:{},batch:1,limit:2,qty:1,time:17,apiQty:2,apiSeen:false,apiCarry:0,trialOffset:1,plan:'first',orders:[],pay:'shop',payFail:false,notify:true,alert:'',bad:false,report:null,live:false,panel:'customer',core:false,reset:false})
 let s=initial(),step=1
 const left=()=>base*s.batch-s.orders.reduce((acc,o)=>acc+o.qty,0)
 const hasExtras=()=>step===4||step===6&&!s.core
@@ -1904,12 +1917,44 @@ const testline=()=>s.report?s.report.filter(r=>r.ok).length+' / '+s.report.lengt
 const score=()=>s.orders.filter(o=>o.status===2).length
 const pass=()=>!!s.report&&s.report.every(r=>r.ok)
 const last=()=>s.orders.at(-1)
+const revisiting=()=>s.orders.length>0&&s.plan!=='first'
+function operatingRecord(){
+ const open=s.orders.filter(o=>o.status===0).length
+ const ready=s.orders.filter(o=>o.status===1).length
+ return `누적 접수 ${s.orders.length}건 · 준비 전 ${open}건 · 수령 대기 ${ready}건 · 수령 완료 ${score()}건 · 남은 빵 ${left()}개`
+}
+function nextPlan(){
+ const pickup=s.plan==='pickup'
+ return pickup?{
+ name:'수령 안내',question:'매장에서 예약 번호와 수령 시각을 바로 찾을 수 있었나요?',
+ change:'예약이 끝나면 예약 번호와 수령 시각을 함께 크게 보여 주세요.',
+ aim:'처음 쓰는 손님 5명 중 4명 이상이 도움 없이 번호와 시각을 찾는지 관찰해요.',
+ api:'주문 번호와 수령 시각을 한 화면에 표시할 수 있도록 요청과 성공 응답을 연결해.',
+ preview:`예약 #${last()?.id} · ${last()?.time}시 수령`
+ }:{
+ name:'재고 안내',question:'수량을 고르기 전에 몇 개가 남았는지 알 수 있었나요?',
+ change:'구매 한도 옆에 남은 빵을 표시하고 품절 시 예약을 막아 주세요.',
+ aim:'재고 0개에서 예약이 막히고, 1개에서 1개만 접수되는지 검사해요.',
+ api:'응답의 남은 재고와 재고 부족 응답을 화면에서 어떻게 구분할지 적어 줘.',
+ preview:`남은 빵 ${left()}개 · ${left()?'한 번에 최대 '+Math.min(s.limit,left())+'개':'품절'}`
+ }
+}
+function planPicker(){
+ if(!s.orders.length)return ''
+ return `<div class="planLoop"><b>기획에 쓸 자료를 골라 보세요</b>
+ ${choices([['first','첫 기획'],['pickup','수령 안내'],['stock','재고 안내']],s.plan,'plan')}
+ ${revisiting()?`<p>${operatingRecord()}</p>
+ <div class="planBar" aria-hidden="true">${[2,1,0].map(status=>'<i style="width:'+s.orders.filter(o=>o.status===status).length/s.orders.length*100+'%"></i>').join('')}</div>
+ <div class="planLegend"><span>수령 완료</span><span>수령 대기</span><span>준비 전</span></div>
+ <small>실습 중 쌓인 전체 주문이에요. 아직 수령 시각이 안 됐을 수 있어요. 미수령 사유는 손님에게 확인해요.</small>`:'<p>“퇴근길에 기다리지 않고 빵을 찾고 싶어요.”</p>'}</div>`
+}
 function content(){
  const L=s.limit
  const record=last()
- const per=step===1?'매장 인터뷰':artifacts[step-2]
+ const plan=nextPlan(),again=revisiting()
+ const per=step===1?(again?'운영 기록':'매장 인터뷰'):artifacts[step-2]
  const desc=[
-  '기획자의 요구를 숫자로 정하면 다음 단계에서 그대로 검사할 수 있어요.',
+  revisiting()?'운영 기록을 살펴보고 다음에 시험할 화면을 골라 보세요.':'기획자의 요구를 숫자로 정하면 다음 단계에서 그대로 검사할 수 있어요.',
   '설계한 약속대로 값을 보내고 어떤 응답이 돌아오는지 확인해요.',
   '이제 실제로 예약하면 번호가 생기고 남은 식빵 수가 줄어요.',
   '예약에 결제 조건과 준비 알림을 더해요. 실패해도 재고가 보존되는지 보세요.',
@@ -1917,17 +1962,17 @@ function content(){
   '검증한 앱을 연습 매장에 열고, 손님의 주문이 실제로 처리되는 흐름을 확인해요.'
  ][step-1]
  const input=[
-  '“퇴근길에 기다리지 않고 빵을 찾고 싶어요.”',
-  `${rule()}. 현장 결제만 지원.`,
+  planPicker()||'“퇴근길에 기다리지 않고 빵을 찾고 싶어요.”',
+  `${rule()}. 현장 결제만 지원.${again?' '+plan.name+' 개선 · '+plan.change:''}`,
   `POST /orders · ${L===1?'1':'1~'+L}개 · 성공 201 · 수량 오류 422 · 재고 부족 409<br>${trialSummary()}`,
   `매장 결제 MVP · 주문 번호와 재고를 갱신해요. ${record?'최근 주문 #'+record.id+' · '+record.qty+'개':'아직 예약이 없어요.'}`,
   s.core?'매장 결제 MVP의 수량과 재고 규칙':'매장 결제 + 선결제 거절 시 재고 보존 + 준비 알림 1회',
   `${s.core?'기본판 · 매장 결제':'확장판 · 매장 결제와 선결제, 알림'}<br>${testline()} · ${pass()?(s.live?'현재 모의 영업 중':'모의 공개 가능'):'검증을 통과하면 공개할 수 있어요.'}`
  ][step-1]
  const ask=[
-  `동네 빵집 예약 앱의 첫 버전을 기획해 줘. ${rule()}. 결제는 매장에서 해. 손님이 빵을 고르고 번호를 받아 찾아가는 흐름을 간단한 화면 초안으로 그려 줘. 수량과 품절에 관한 인수 조건, 이번에 뺄 기능도 적어 줘.`,
-  `앞에서 정한 예약 명세를 API 설계로 바꿔 줘. ${rule()}. 매장 결제야. ${api()} 회원·상품·주문의 연결과 한도 안팎의 요청 예시를 보여 줘. 동시 주문에도 재고가 음수가 되지 않게 설계해.`,
-  `다음 API 명세로 빵집 예약 앱의 동작하는 단일 HTML을 만들어 줘. ${mvp()} 초기 수량은 ${s.apiCarry||1}개로 설정해. 수량을 바꾸면 합계도 즉시 바꿔 줘. 서버는 브라우저 안에서 모의로 구현해. 확정 전 합계를 보여 주고 성공한 경우에만 재고를 차감해. 품절과 수량 오류가 나면 이유를 표시해. 품절되면 기존 주문을 유지한 채 매장에서 8개를 더 구울 수 있게 해. 새로고침해도 같은 탭에서 실습을 계속할 수 있게 해.`,
+  again?`빵집 예약 앱의 다음 버전에서 ${plan.name}를 개선해 줘. ${operatingRecord()}. ${rule()}. 기록만으로 원인을 단정하지 말고 손님에게 확인할 질문과 화면 수정안, 검증할 성공 기준을 제안해 줘. 기존 주문은 유지해.`:`동네 빵집 예약 앱의 첫 버전을 기획해 줘. ${rule()}. 결제는 매장에서 해. 손님이 빵을 고르고 번호를 받아 찾아가는 흐름을 간단한 화면 초안으로 그려 줘. 수량과 품절에 관한 인수 조건, 이번에 뺄 기능도 적어 줘.`,
+  `앞에서 정한 예약 명세를 API 설계로 바꿔 줘. ${rule()}. 매장 결제야. ${api()} 회원·상품·주문의 연결과 한도 안팎의 요청 예시를 보여 줘. 동시 주문에도 재고가 음수가 되지 않게 설계해.${again?' '+plan.name+' 개선을 위해 '+plan.api:''}`,
+  `다음 API 명세로 빵집 예약 앱의 동작하는 단일 HTML을 만들어 줘. ${mvp()} 초기 수량은 ${s.apiCarry||1}개로 설정해.${again?' '+plan.change:''} 수량을 바꾸면 합계도 즉시 바꿔 줘. 서버는 브라우저 안에서 모의로 구현해. 확정 전 합계를 보여 주고 성공한 경우에만 재고를 차감해. 품절과 수량 오류가 나면 이유를 표시해. 품절되면 기존 주문을 유지한 채 매장에서 8개를 더 구울 수 있게 해. 새로고침해도 같은 탭에서 실습을 계속할 수 있게 해.`,
   `기존 예약 앱에 기능을 추가해 줘. ${mvp()} 매장 결제를 유지하면서 모의 선결제 선택과 승인·거절 시험을 추가해. 거절 시에는 재고와 주문 수가 바뀌면 안 돼. 매장에서 준비 완료를 누르면 주문마다 수령 알림을 한 번만 보내. 손님 화면에는 수령 전인 알림을 수령 시각순으로 보여 주고, 각 알림에서 해당 매장 주문으로 이동할 수 있게 해. 실제 결제나 문자 발송은 하지 마.`,
   `이 앱과 같은 주문 함수를 별도 시험 데이터로 검증해 줘. ${mvp()} ${extra()} 0개, 1개, ${L===1?'잘못된 시각':L+'개'}, ${L+1}개, 소수, 재고 부족을 포함하고 각 경우의 응답과 잔여 재고를 기대값과 비교해 줘. 한도에 실수로 1개를 더한 코드와 정상 코드를 비교해 줘. 한도와 같거나 1개, 2개 많은 주문을 각각 보내고 남는 빵을 그림으로 보여 줘. 실패하면 원인과 최소 수정안을 적고 다시 검사해. 실제 주문 기록은 보존해.`,
   `주문 앱의 모의 출시 절차와 매장 운영 화면을 만들어 줘. ${rule()}. ${extra()} ${s.core?'기본판':'확장판'}의 현재 검사 결과는 ${testline()}야. 하나라도 실패하거나 실행 전이면 공개를 막아 줘. 전부 통과하면 로컬에서만 공개 상태로 바꾸고, 주문별 접수·준비·수령과 남은 재고를 보여 줘. 접수를 중지해도 기존 주문을 보관하고 준비 알림 확인과 수령은 허용해 줘.`
@@ -1938,7 +1983,7 @@ function content(){
   '주문 번호는 결제와 알림을 연결하는 기준이에요. 매장 결제만 쓰려면 아래에서 기본판을 검증하세요. 버전을 바꾸면 기존 주문을 남기고 재검사 전까지 접수를 멈춰요.',
   '거절된 결제에서 재고가 그대로였는지, 준비 알림을 중복 발송하지 않는지 확장판 검사에서 확인해요.',
   pass()?'모든 검사를 통과했어요. 이 보고서가 다음 단계에서 공개를 허용하는 조건이에요.':'실패가 남아 있으면 다음 단계의 공개 버튼이 잠겨요. 수정 후 검사 결과를 다시 넘겨 주세요.',
-  '남은 주문과 수령 기록을 다음 기획에 활용해요. 미수령이 생겼다면 이유를 조사한 뒤 안내 시점을 바꿔 보세요.'
+  s.orders.length?'‘다음 버전 기획하기’에서 이 주문 기록을 바탕으로 수령 안내와 재고 안내 중 무엇을 시험할지 정해 보세요.':'먼저 모의 주문을 받아 보세요. 다음 기획에 현재 재고와 수령 기록을 가져갈 수 있어요.'
  ][step-1]
  return {desc,ask,input,per:step===5&&s.core?artifacts[2]:per,next}
 }
@@ -1975,8 +2020,8 @@ const tabKey='bakery-model-v1'
 let storageOK=true
 const signals=['limit','reject','accept','placed','declined','prepaid','notified','detected','fixed','opened','collected']
 function storeModel(){
- const {batch,limit,qty,time,apiQty,apiSeen,apiCarry,trialOffset,pay,payFail,orders,core,bad,live,panel,goals}=s
- try{sessionStorage.setItem(tabKey,JSON.stringify({batch,limit,qty,time,apiQty,apiSeen,apiCarry,trialOffset,pay,payFail,orders,core,bad,live,panel,goals,tested:!!s.report,step}))}catch{storageOK=false}
+ const {batch,limit,qty,time,apiQty,apiSeen,apiCarry,trialOffset,plan,pay,payFail,orders,core,bad,live,panel,goals}=s
+ try{sessionStorage.setItem(tabKey,JSON.stringify({batch,limit,qty,time,apiQty,apiSeen,apiCarry,trialOffset,plan,pay,payFail,orders,core,bad,live,panel,goals,tested:!!s.report,step}))}catch{storageOK=false}
 }
 function restoreModel(){
  try{
@@ -1989,6 +2034,7 @@ function restoreModel(){
  s.apiQty=choice('apiQty',[0,1,2,3,4],2)
  s.apiCarry=choice('apiCarry',Array.from({length:s.limit},(_,i)=>i+1),data.apiSeen&&s.apiQty>0&&s.apiQty<=s.limit?s.apiQty:0)
  s.trialOffset=choice('trialOffset',[0,1,2],1)
+ s.plan=choice('plan',['first','pickup','stock'],'first')
  s.pay=choice('pay',['shop','pre'],'shop')
  s.panel=choice('panel',['customer','counter'],'customer')
  for(const k of ['apiSeen','payFail','bad','core'])s[k]=data[k]===true
@@ -2047,6 +2093,10 @@ const indicator=(x,good=true)=>'<span class="bstamp '+(good?'':'halt')+'">'+x+'<
 const metric=(label,value)=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>'
 const counts=()=>'<div class="bmetrics">'+metric('주문',s.orders.length+'건')+metric('남은 빵',left()+'개')+metric('수령',score()+'건')+'</div>'
 function outcome(){
+ if(step===1&&revisiting()){
+ const plan=nextPlan()
+ return `<div class="planOutput"><b>손님에게 물어볼 질문</b><p>${plan.question}</p><b>화면 변경안</b><p>${plan.change}</p><div>${plan.preview}</div><b>성공 기준 예시</b><p>${plan.aim}</p></div>`
+ }
  const order=last()
  const lastReceipt=order?`<div class="bslip"><span>최근 예약 #${order.id} · ${order.time}시</span><b>${order.qty}개　${cash(order.qty*unit)}</b></div>`:''
  return [
@@ -2061,7 +2111,7 @@ function outcome(){
 const loaf=`<svg class="bigloaf" viewBox="0 0 260 142" role="img" aria-label="갓 구운 우유 식빵 한 덩이와 한 조각"><ellipse cx="129" cy="121" rx="103" ry="10" fill="#d89954" opacity=".24"/><g stroke="#693d24" stroke-width="2.6" stroke-linejoin="round"><path fill="#e8a049" d="M58 69Q40 45 70 29L139 14Q185 11 197 41L194 97L128 120L59 110Z"/><path d="M70 30Q89 15 103 25Q119 10 135 17Q162 4 187 23Q202 33 196 48L129 74Z" fill="#ffbc62"/><path d="M99 26Q126 22 149 56M135 18Q168 14 181 48" stroke="#cc7437" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 71C27 40 73 18 102 36Q148 33 133 76L128 119L55 110Z" fill="#ffc470"/><path d="M63 67C37 43 74 25 100 45Q141 41 125 74L121 111L63 103Z" fill="#fff4d6" stroke="#bd7935"/><path d="M149 84C136 62 156 47 176 57Q204 46 217 72L211 113L143 126Z" fill="#f2af52"/><path d="M155 82C143 68 161 55 176 64Q201 54 211 74L205 107L150 118Z" fill="#fff7da" stroke="#c47b34"/></g><g fill="#633921"><circle cx="80" cy="71" r="3.5"/><circle cx="108" cy="74" r="3.5"/><path d="M88 79q4 8 10 1" fill="none" stroke="#633921" stroke-width="3" stroke-linecap="round"/></g><g fill="#ebbe84"><circle cx="169" cy="76" r="3"/><circle cx="188" cy="95" r="3"/><circle cx="195" cy="73" r="2"/><circle cx="165" cy="102" r="2"/></g><path d="M35 22v18m-9-9h18m175-9v20m-10-10h20" stroke="#ca7b29" stroke-width="3" stroke-linecap="round"/></svg>`
 
 function first(){
- return `<div class="bwire"><div class="bwtitle">화면 초안 · 오늘의 식빵</div><div class="bwirepic">${bread} 사진 자리</div><div class="bsplit"><b>우유 식빵</b>3,000원</div><div class="bsplit"><span>수량</span>${s.limit===1?'1개':'1 ~ '+s.limit+'개'}</div><div class="bsplit"><span>수령 시각</span>16시 · 17시 · 18시</div><div class="bwbtn">예약하기 → 번호 받기</div></div>
+ return `<div class="bwire"><div class="bwtitle">화면 초안 · 오늘의 식빵</div><div class="bwirepic">${bread} 사진 자리</div><div class="bsplit"><b>우유 식빵</b>3,000원</div><div class="bsplit"><span>수량</span>${s.limit===1?'1개':'1 ~ '+s.limit+'개'}</div><div class="bsplit"><span>수령 시각</span>16시 · 17시 · 18시</div>${revisiting()&&s.plan==='stock'?'<div class="planSample">'+nextPlan().preview+'</div>':''}<div class="bwbtn">${revisiting()&&s.plan==='stock'&&!left()?'품절 · 접수 중지':'예약하기 → 번호 받기'}</div>${revisiting()&&s.plan==='pickup'?'<div class="planSample">완료 화면 예시<br>'+nextPlan().preview+'</div>':''}</div>
  <div class="bform"><b>주문 한 건당 몇 개까지 받을까요?</b>${choices([[1,'1개'],[2,'2개'],[3,'3개']],s.limit,'limit')}<p>한도를 바꾸면 요청문과 다음 단계의 검사 기준이 함께 바뀌어요. 이미 접수한 주문은 유지돼요.</p></div>`
 }
 function trialSummary(){
@@ -2208,15 +2258,15 @@ function build(){
  ${versionGuide()}
  <div class="bshort" role="group" aria-label="실습 바로가기"><button data-moveblock=".bguide">${icon('spark',15)} AI 요청</button><button data-moveblock=".bdeliver">${icon('grid',15)} 결과 예시</button><button data-moveblock=".bcanvas">${icon('hand',15)} 직접 실습</button></div>
  <div class="bcolumns"><div class="bguide">
- <div class="bsrc"><small>${step===1?'시작 자료':(step===5&&s.core?'3':step-1)+'단계에서 받은 자료'} · ${per}</small><div>${input}</div></div>
+ <div class="bsrc"><small>${step===1?(revisiting()?(s.goals.opened?'6단계에서 받은 자료':'누적 실습 자료'):'시작 자료'):(step===5&&s.core?'3':step-1)+'단계에서 받은 자료'} · ${per}</small><div>${input}</div></div>
  <div class="bask prompt"><div class="bsplit"><b>${icon('spark',17)} AI에게 이렇게 요청해요</b><button class="copier">${icon('copy',15)} 요청문 복사</button></div><p>${esc(ask)}</p></div>
  <div class="bdeliver"><div class="bsplit"><b>결과 예시 · ${artifacts[step-1]}</b></div>${outcome()}</div>
  <div class="bcarry"><b>${icon('arrow',16)} ${step===6?'다음 버전 기획에 활용':'다음 단계에 넘길 내용'}</b><p>${next}</p></div>
  </div>${preview()}</div>
  <div class="bnav">${step>1?go(step===5&&s.core?3:step-1,icon('left',14)+' 이전 단계','blink'):'<span></span>'}
  ${step===3?button('skip','매장 결제만 검증하기','blink'):''}
- ${step===4&&s.core?button('expandcheck','확장판 검증하기 '+icon('arrow',16),'bnext'):step<6?go(step+1,(step===5&&!pass()?'공개 조건 확인':labels[step]+' 단계로')+' '+icon('arrow',16),'bnext'):go(1,'다음 버전 기획하기 '+icon('arrow',16),'bnext')}</div>
- <div class="bnotes">${step===6?`<div class="bask prompt"><div class="bsplit"><b>운영 기록을 다음 기획으로</b><button class="copier">${icon('copy',15)} 복사</button></div><p>오늘 총 ${s.batch*base}개를 구웠고 접수 ${s.orders.length}건, 수령 ${score()}건, 남은 식빵 ${left()}개야. 이 기록만으로 원인을 단정하지 말고 손님에게 확인할 질문과 다음 버전에서 시험할 개선안 한 가지를 제안해 줘. 성공 기준도 적어 줘.</p></div>`:''}
+ ${step===4&&s.core?button('expandcheck','확장판 검증하기 '+icon('arrow',16),'bnext'):step<6?go(step+1,(step===5&&!pass()?'공개 조건 확인':labels[step]+' 단계로')+' '+icon('arrow',16),'bnext'):button('cycle','다음 버전 기획하기 '+icon('arrow',16),'bnext')}</div>
+ <div class="bnotes">${step===6?`<div class="bask prompt"><div class="bsplit"><b>운영 기록을 다음 기획으로</b><button class="copier">${icon('copy',15)} 복사</button></div><p>모의 매장에서 총 ${s.batch*base}개를 구웠어. ${operatingRecord()}. 이 기록만으로 원인을 단정하지 말고 손님에게 확인할 질문과 다음 버전에서 시험할 개선안 한 가지를 제안해 줘. 성공 기준도 적어 줘.</p></div>`:''}
  <b>이 단계에 쓰는 용어와 실전 문제</b><div>${targets.map(n=>'<a href="#'+n+'">'+num(course.index(n))+' '+book[n-1].t+' '+icon('right',13)+'</a>').join('')}</div>
  <p>같은 AI 대화에서 순서대로 사용하세요. 새 대화라면 앞 단계의 결과와 작성한 코드를 함께 첨부하세요. 화면은 미리 만든 예시로 동작합니다. 서버 연결, 결제, 알림, 배포는 모두 모의로 진행합니다. ${storageOK?'같은 탭에서 새로고침해도 주문과 실습 단계가 유지됩니다. 처음부터 해 보려면 실습 초기화를 누르세요.':'현재 브라우저는 탭 저장을 허용하지 않아요. 새로고침하면 실습이 초기화됩니다.'}</p></div>`
 }
@@ -2289,6 +2339,8 @@ document.addEventListener('click',e=>{
  s.alert=`✓ 예약 #${id} · ${s.time}시 수령 · ${s.qty}개 · ${cash(res.total)}`;break
  }
  case 'move':{const o=s.orders.find(row=>row.id===+v);if(step===6&&s.goals.opened&&o.status===1)s.goals.collected=true;if(!o.status){o.notify=hasExtras();prepare(o)}else o.status=2;break}
+ case 'cycle':if(s.orders.length&&s.plan==='first')s.plan='pickup';location.hash=hash(1);return
+ case 'plan':s.plan=v;break
  case 'version':selectVersion(v==='basic');break
  case 'expandcheck':case 'skip':selectVersion(act==='skip');location.hash=hash(5);return
  case 'applyfix':s.bad=false;s.report=null;s.live=false;s.trialOffset=1;break
