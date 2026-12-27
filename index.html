@@ -752,6 +752,29 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 @media(max-width:540px){.scopeNote{padding:12px}.scopeOptions button{flex-direction:column;font-size:13px}.scopeOptions small{font-size:12px}.scopeNote p{font-size:13px}}
 
 
+#studySheet{margin:12px 0;background:#f7f9ff;border:1px solid #dce4f5;border-radius:13px;font-size:14px;color:#1c315b}
+#studySheet summary{padding:10px 14px;display:flex;align-items:center;gap:5px;cursor:pointer;list-style:none;min-height:44px}
+#studySheet summary span{margin-left:auto;color:#3b52b6;font-weight:650}
+#studySheet[open] summary svg{transform:rotate(90deg)}
+#studySheet summary::after{display:none}
+.recordBody{padding:0 14px 14px}
+.recordCounts{display:flex;flex-wrap:wrap;gap:5px 20px;color:#475974;font-size:13px}
+.recordBody h3{font-size:14px;margin:14px 0 6px}
+.recordItems{display:grid;gap:6px;max-height:min(40vh,370px);overflow:auto;overscroll-behavior:contain}
+.recordItems a{padding:9px 12px;display:flex;align-items:center;gap:14px;border:1px solid #dce4f5;border-radius:9px;background:white}
+.recordItems a:hover,.recordItems a:focus-visible{border-color:#5667d1;background:#edf2ff;outline-offset:-2px}
+.recordItems a strong{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto;font-size:13px;color:#314bb6}
+.recordBody small{display:block;color:#526381;font-size:12px}
+.recordBody>small,.recordBody>p{margin-top:11px}
+.recordBody>p{font-size:14px}
+@media(max-width:490px){#studySheet summary{padding:10px;font-size:13px;flex-wrap:wrap}.recordBody{padding:0 10px 12px}.recordItems a{font-size:13px;gap:7px;padding:8px}.recordItems a strong{font-size:12px}}
+
+
+.recordBody h3{padding:0;background:none}
+#studySheet summary::before{content:none}
+@media(max-width:359px){.stagebar #openroad svg:last-child{display:none}.stagebar #openroad,.stagebar .pagination span{white-space:nowrap}.stagebar .pagination{font-size:12px;gap:3px}.stagebar #openroad svg:first-child{width:14px}.stagebar .pagination button{width:38px;min-height:40px}}
+
+
 </style>
 </head>
 <body>
@@ -1389,10 +1412,11 @@ try{
  }
 }catch{}
 function note(id,part=0){
- if(!part&&!halfway.has(id))return
+ if(!part&&!halfway.has(id)){refreshSheet();return}
  halfway.delete(id)
  if(part&&!solved.has(id))halfway.set(id,part)
  try{localStorage.setItem(checkpointKey,JSON.stringify([...halfway]))}catch{}
+ refreshSheet()
  document.querySelectorAll('.goalprogress').forEach(h=>h.outerHTML=progress(+h.dataset.group))
 }
 function lastIn(group){
@@ -1542,7 +1566,7 @@ document.addEventListener('input',e=>{
  const el=e.target.closest('[data-task]')
  if(el&&el.querySelector('.goalreply').dataset.tone!=='help')reply(el,'','')
 })
-return {markup,progress,snapshot,tasks}
+return {markup,progress,snapshot,tasks,halfway,solved}
 })()
 
 // A chapter's stable key still identifies saved results, anchors, and simulation code.
@@ -1634,7 +1658,7 @@ const course=(()=>{
    $('#openroad').setAttribute('aria-expanded','false')
   }
  })
- return {path,index,phaseNo,head,assignment,finish,nav,groupList}
+ return {path,index,phaseNo,head,assignment,finish,nav,groupList,termLinks}
 })()
 
 const WebGo=(()=>{
@@ -2127,12 +2151,49 @@ return {link,render,hash}
 
 
 function interactive(k){return Quest.markup(k)}
+function studySheet(){
+ const {halfway,solved,tasks}=Quest
+ const pending=[...halfway].reverse()
+ const wrong=[],picked=Object.values(answers).flat().filter(v=>v!==undefined).length
+ if(!pending.length&&!picked&&!solved.size)return ''
+ for(const n of course.path)(answers[n]||[]).forEach((answer,i)=>{
+  if(answer>0)wrong.push({n,i})
+ })
+ const row=(href,caption,title,info,attr)=>`<a href="#${href}" ${attr}><span><small>${esc(caption)}</small><b>${esc(title)}</b></span><strong>${esc(info)} ${icon('right',14)}</strong></a>`
+ const terms=pending.map(([id,k])=>{
+  const n=Math.floor(+id/100),i=+id%100-1
+  const basic=n===17
+  const ref=basic?'basic-'+i:course.termLinks[id]
+  const title=basic?basics[i][0]:book[n-1].gs.flatMap(g=>g.a)[i][0]
+  return row(ref,basic?'기초 용어':book[n-1].t,title,k+' / '+tasks[id].length+' 통과','data-studyterm="'+id+'"')
+ }).join('')
+ const errors=wrong.map(({n,i})=>row(n+'-quiz-'+(i+1),book[n-1].t+' · Q'+(i+1),book[n-1].quiz[i][0],'복습','data-studyquiz')).join('')
+ return `<details id="studySheet"><summary><b>내 학습 기록</b><span>${pending.length?'이어 풀기 '+pending.length+'개':'완료 '+solved.size+'개'}${wrong.length?' · 오답 '+wrong.length+'개':''}</span>${icon('right',16)}</summary>
+ <div class="recordBody"><div class="recordCounts"><span>실전 문제 완료 <b>${solved.size} / 271</b></span><span>퀴즈 정답 <b>${picked-wrong.length} / 48</b></span></div>
+ ${terms?'<h3>풀던 문제 이어서</h3><div class="recordItems">'+terms+'</div>':''}
+ ${errors?'<h3>틀린 퀴즈 다시 보기</h3><div class="recordItems">'+errors+'</div>':''}
+ ${!terms&&!errors?'<p>풀다가 멈춘 실전 문제와 틀린 퀴즈가 여기에 모여요.</p>':''}
+ <small>이 브라우저의 기록이에요. 공유 링크에는 포함되지 않아요.</small></div></details>`
+}
+function refreshSheet(){
+ const holder=document.getElementById('studyHome')
+ if(!holder)return
+ const open=holder.querySelector('details')?.open
+ holder.innerHTML=studySheet()
+ if(open&&holder.firstElementChild)holder.firstElementChild.open=true
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('#studySheet a')
+ if(a)a.closest('details').open=false
+},true)
+
+
 function render(n){
  
  const ch=book[n-1]
  document.title=ch.t+' · 개발 용어 그림사전'
  main.innerHTML=`<article>
- ${course.head(n)}
+ ${course.head(n)}<div id="studyHome">${studySheet()}</div>
  <div class="chaptertitle"><h1>${ch.t}</h1><button class="missionjump" data-nexttask="${n}">${icon('hand',16)} 용어별 문제 풀기 ${icon('right',14)}</button></div><p class="lead">${ch.q}</p>
  ${Bakery.link(n)}<div class="scenes" role="group" aria-label="그림을 선택해 설명 보기">${ch.demo.map(([kind,label,caption],i)=>`<button class="scene" data-choice="${i}" aria-pressed="false"><i>${icon('tick',15)}</i>${art(kind)}<strong>${label}</strong><span>${caption}</span></button>`).join('')}</div>
  <div class="${n===1?'planning':'livepanel'}" aria-live="polite"></div>
@@ -2335,7 +2396,7 @@ function revisitQuiz(btn){
  if(!indexes.length)return
  for(const i of indexes)if(a[i]>0)a[i]=undefined
  try{localStorage.setItem(progressKey,JSON.stringify(answers))}catch{}
- host.innerHTML=quizHTML(page)
+ host.innerHTML=quizHTML(page);refreshSheet()
  const hash='#'+page+'-quiz-'+(indexes[0]+1)
  if(location.hash===hash)route()
  else location.hash=hash
@@ -2396,7 +2457,7 @@ document.addEventListener('click',e=>{
  if(reset)answers[page]=[]
  else answers[page][idx]=Number(b.dataset.answer)
  try{localStorage.setItem(progressKey,JSON.stringify(answers))}catch{}
- host.innerHTML=quizHTML(page)
+ host.innerHTML=quizHTML(page);refreshSheet()
  if(reset)host.scrollIntoView({block:'start'})
  else {
  const block=host.querySelectorAll('.problem')[idx],f=block.querySelector('.feedback')
