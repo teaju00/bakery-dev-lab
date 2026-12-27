@@ -713,6 +713,22 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 @container(max-width:310px){.pickupList{padding:10px;margin:10px;font-size:13px}.pickupTicket{padding:10px 10px 3px}}
 
 
+.bdevice .checknote.testmiss{background:#fff1df;color:#972f12}
+.trialCompare{margin-top:16px;padding:14px 0 0;border-top:1px dashed #b8c2da;color:#253053;font-size:14px}
+.trialPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.trialSide{display:flex;flex-direction:column;align-items:center;border:1px solid #d2deed;background:#f4f8ff;color:#254077;border-radius:12px;font-size:13px;gap:3px;padding:10px 2px}
+.trialSide.wrong{background:#fff4e8;border-color:#ffdbb7;color:#882f10}
+.trialSide strong{font-size:14px}
+.trialSide small,.trialCompare>small{font-size:12px;line-height:1.5}
+.trialCompare>small{display:block;color:#59667c}
+.trialSide .bloaves{margin:3px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.trialSide .bloaves svg{width:20px;display:block}
+.trialSide .empty{opacity:.27}
+@container(max-width:310px){.trialSide .bloaves svg{width:16px}.trialSide{font-size:12px}.trialSide strong{font-size:13px}}
+
+.bdevice .trialCompare .btext{margin-top:12px;padding:7px 10px;width:100%;border:1px solid #cdd7fa;border-radius:10px;background:#f1f4ff;min-height:42px;font-size:14px}
+.bdevice .bcheckrow.bfail{animation:none}
+
 </style>
 </head>
 <body>
@@ -1676,7 +1692,7 @@ const go=(n,label,cl='')=>`<a class="${cl}" href="${hash(n)}">${label}</a>`
 const link=n=>`<a class="tryapp" href="${hash(course.phaseNo(n)+1)}"><span class="tinyloaf">${bread}</span><span><b>AI와 빵집 예약 앱 만들기</b><small>${course.phaseNo(n)+1}단계 · ${titles[course.phaseNo(n)]}</small></span><strong>앱 실습 ${icon('right',16)}</strong></a>`
 const cash=v=>v.toLocaleString('ko-KR')+'원'
 const unit=3000,base=8
-const initial=()=>({goals:{},batch:1,limit:2,qty:1,time:17,apiQty:2,apiSeen:false,apiCarry:0,orders:[],pay:'shop',payFail:false,notify:true,alert:'',bad:false,report:null,live:false,panel:'customer',core:false,reset:false})
+const initial=()=>({goals:{},batch:1,limit:2,qty:1,time:17,apiQty:2,apiSeen:false,apiCarry:0,trialOffset:1,orders:[],pay:'shop',payFail:false,notify:true,alert:'',bad:false,report:null,live:false,panel:'customer',core:false,reset:false})
 let s=initial(),step=1
 const left=()=>base*s.batch-s.orders.reduce((acc,o)=>acc+o.qty,0)
 const hasExtras=()=>step>=4&&!s.core
@@ -1713,7 +1729,7 @@ function content(){
   `앞에서 정한 예약 명세를 API 설계로 바꿔 줘. ${rule()}. 매장 결제야. ${api()} 회원·상품·주문의 연결과 한도 안팎의 요청 예시를 보여 줘. 동시 주문에도 재고가 음수가 되지 않게 설계해.`,
   `다음 API 명세로 빵집 예약 앱의 동작하는 단일 HTML을 만들어 줘. ${mvp()} 초기 수량은 ${s.apiCarry||1}개로 설정해. 수량을 바꾸면 합계도 즉시 바꿔 줘. 서버는 브라우저 안에서 모의로 구현해. 확정 전 합계를 보여 주고 성공한 경우에만 재고를 차감해. 품절과 수량 오류가 나면 이유를 표시해. 품절되면 기존 주문을 유지한 채 매장에서 8개를 더 구울 수 있게 해. 새로고침해도 같은 탭에서 실습을 계속할 수 있게 해.`,
   `기존 예약 앱에 기능을 추가해 줘. ${mvp()} 매장 결제를 유지하면서 모의 선결제 선택과 승인·거절 시험을 추가해. 거절 시에는 재고와 주문 수가 바뀌면 안 돼. 매장에서 준비 완료를 누르면 주문마다 수령 알림을 한 번만 보내. 손님 화면에는 수령 전인 알림을 수령 시각순으로 보여 주고, 각 알림에서 해당 매장 주문으로 이동할 수 있게 해. 실제 결제나 문자 발송은 하지 마.`,
-  `이 앱과 같은 주문 함수를 별도 시험 데이터로 검증해 줘. ${mvp()} ${extra()} 0개, 1개, ${L===1?'잘못된 시각':L+'개'}, ${L+1}개, 소수, 재고 부족을 포함하고 각 경우의 응답과 잔여 재고를 기대값과 비교해 줘. 실패하면 원인과 최소 수정안을 적고 다시 검사해. 실제 주문 기록은 보존해.`,
+  `이 앱과 같은 주문 함수를 별도 시험 데이터로 검증해 줘. ${mvp()} ${extra()} 0개, 1개, ${L===1?'잘못된 시각':L+'개'}, ${L+1}개, 소수, 재고 부족을 포함하고 각 경우의 응답과 잔여 재고를 기대값과 비교해 줘. 한도에 실수로 1개를 더한 코드와 정상 코드를 비교해 줘. 한도와 같거나 1개, 2개 많은 주문을 각각 보내고 남는 빵을 그림으로 보여 줘. 실패하면 원인과 최소 수정안을 적고 다시 검사해. 실제 주문 기록은 보존해.`,
   `주문 앱의 모의 출시 절차와 매장 운영 화면을 만들어 줘. ${rule()}. ${extra()} 현재 검사 결과는 ${testline()}야. 하나라도 실패하거나 실행 전이면 공개를 막아 줘. 전부 통과하면 로컬에서만 공개 상태로 바꾸고, 주문별 접수·준비·수령과 남은 재고를 보여 줘. 접수를 중지해도 기존 주문을 보관하고 준비 알림 확인과 수령은 허용해 줘.`
  ][step-1]
  const next=[
@@ -1759,8 +1775,8 @@ const tabKey='bakery-model-v1'
 let storageOK=true
 const signals=['limit','reject','accept','placed','declined','prepaid','notified','detected','fixed','opened','collected']
 function storeModel(){
- const {batch,limit,qty,time,apiQty,apiSeen,apiCarry,pay,payFail,orders,core,bad,live,panel,goals}=s
- try{sessionStorage.setItem(tabKey,JSON.stringify({batch,limit,qty,time,apiQty,apiSeen,apiCarry,pay,payFail,orders,core,bad,live,panel,goals,tested:!!s.report,step}))}catch{storageOK=false}
+ const {batch,limit,qty,time,apiQty,apiSeen,apiCarry,trialOffset,pay,payFail,orders,core,bad,live,panel,goals}=s
+ try{sessionStorage.setItem(tabKey,JSON.stringify({batch,limit,qty,time,apiQty,apiSeen,apiCarry,trialOffset,pay,payFail,orders,core,bad,live,panel,goals,tested:!!s.report,step}))}catch{storageOK=false}
 }
 function restoreModel(){
  try{
@@ -1772,6 +1788,7 @@ function restoreModel(){
  s.time=choice('time',[16,17,18],17)
  s.apiQty=choice('apiQty',[0,1,2,3,4],2)
  s.apiCarry=choice('apiCarry',Array.from({length:s.limit},(_,i)=>i+1),data.apiSeen&&s.apiQty>0&&s.apiQty<=s.limit?s.apiQty:0)
+ s.trialOffset=choice('trialOffset',[0,1,2],1)
  s.pay=choice('pay',['shop','pre'],'shop')
  s.panel=choice('panel',['customer','counter'],'customer')
  for(const k of ['apiSeen','payFail','bad','core'])s[k]=data[k]===true
@@ -1837,7 +1854,7 @@ function outcome(){
   `${steps('회원 42','주문','상품 7')}<div class="bcode">POST /orders<br>{ "productId": 7, "qty": ${s.apiQty}, "pickupHour": ${s.time} }</div><p>회원은 로그인 정보에서 확인해요. 재고 확인과 차감은 한 묶음으로 처리해요.</p>`,
   `${steps('수량 검사','재고 차감','예약증')}${lastReceipt||'<p>아직 발급한 번호가 없어요. 앱에서 수량과 시각을 고르고 예약해 보세요.</p>'}`,
   `${steps('승인','예약 저장','준비 알림')}<p>거절 → 주문 0건 추가 · 재고 차감 없음<br>준비 완료 → 주문별 알림 1회</p>${lastReceipt}`,
-  `${steps('기대값','실행값','비교')}<p>${testline()} · ${!s.report?'테스트를 실행해 주세요.':pass()?'주문 수량과 재고 조건을 모두 만족해요.':'최대 수량보다 하나 더 받아요. 한도 비교에서 불필요한 +1을 빼세요.'}</p><div class="bcode">qty &gt; ${s.bad?s.limit+' + 1':s.limit} → 422</div>`,
+  `${steps('기대값','실행값','비교')}<p>${testline()} · ${!s.report?'테스트를 실행해 주세요.':pass()?'주문 수량과 재고 조건을 모두 만족해요.':'한도보다 1개 더 받는 실수예요. 아래 조건에서 +1을 빼면 돼요.'}</p><div class="bcode">qty &gt; ${s.bad?s.limit+' + 1':s.limit} → 422</div><p>qty는 손님이 요청한 수량이에요. ${s.bad?s.limit+1:s.limit}개보다 크면 거절하라는 뜻이에요.</p>`,
   `${counts()}<p>${s.orders.length?'수령률 '+Math.round(100*score()/s.orders.length)+'% · 아직 찾아가지 않은 주문 '+(s.orders.length-score())+'건':'공개 후 주문을 넣고 매장 탭에서 수령까지 처리하세요.'}</p>`
  ][step-1]
 }
@@ -1874,14 +1891,34 @@ function apiPreview(){
  ${button('send','모의 요청 보내기 '+icon('arrow',16),'bcta')}
  ${apiResult(t)}</div>`
 }
+function compareLimits(){
+ const limit=s.limit,qty=limit+s.trialOffset
+ const before=process({qty,time:17},base,true),after=process({qty,time:17},base,false)
+ const same=before.code===after.code
+ function side(t,broken){
+  const allowed=limit+Number(broken)
+  const heading=broken?'수정 전':'수정 후'
+  const row=Array.from({length:base},(_,i)=>'<i class="'+(i<t.stock?'':'empty')+'">'+bread+'</i>').join('')
+  return `<div class="trialSide ${broken&&!same?'wrong':''}"><b>${heading}</b>
+  <small>${allowed}개까지 허용</small><strong>${t.code} · ${t.code===201?'접수':'거절'}</strong>
+  <div class="bloaves" aria-hidden="true">${row}</div><span>재고 ${base} → ${t.stock}개</span></div>`
+ }
+ const why=qty===limit?`${limit}개는 한도 안에 있어 두 코드 모두 접수해요. 정상 주문만 검사하면 실수를 놓쳐요.`:same?`${qty}개는 두 코드 모두 거절해요. 한도를 딱 1개 넘긴 ${limit+1}개로 바꿔 보세요.`:`한도는 ${limit}개인데 수정 전에는 ${qty}개까지 허용했어요. 잘못 붙은 +1을 빼면 주문을 거절하고 빵 ${base}개가 그대로 남아요.`
+ return `<section class="trialCompare"><b>어떤 수량에서 오류가 보일까요?</b>
+ <p>한도 ${limit}개 · 두 코드에 같은 수량을 보내 보세요.</p>
+ ${choices([limit,limit+1,limit+2].map(q=>[q,q+'개']),qty,'trial')}
+ <div aria-live="polite"><div class="trialPair">${side(before,true)}${side(after,false)}</div>
+ <p>${why}</p></div><small>비교용 재고만 사용해요. 위 검사 결과는 그대로예요.</small>
+ ${s.bad?button('applyfix','+1을 빼고 재검사 준비하기','btext'):''}</section>`
+}
 function report(){
  const marker=indicator(s.bad?'오류가 있는 버전':'정상 버전',!s.bad)
  return `<div class="bform testlab"><div class="bsplit"><b>주문 규칙 검사</b>${marker}</div>
  <p>수량 한도를 1개 더 허용하는 실수를 재현해 보세요. 시험용 재고와 주문만 사용해요.</p>
  ${choices([[true,'오류 넣기'],[false,'수정한 코드']],s.bad,'bug')}
- ${button('run',s.report?'다시 검사하기':'테스트 실행','bcta')}
- ${s.report?`<div class="bcheckrow"><b>시험 조건</b><b>기대 응답 · 재고</b><b>실제 결과</b></div>${s.report.map(row=>`<div class="bcheckrow ${row.ok?'':'bfail'}"><span>${row.title}</span><span>${row.want}</span><strong>${row.ok?'✓':'✕'} ${row.got}</strong></div>`).join('')}<p class="checknote" role="status">${pass()?'모든 검사를 통과했어요. 이제 공개 연습을 할 수 있어요.':'오류를 발견했어요. 수정한 코드를 선택하고 다시 검사하세요.'}</p>`:`<div class="bwaiting">${art('check')}<b>${s.core?6:8}개 검사 대기 중</b><p>검사 전에는 공개할 수 없어요.</p></div>`}
- <p>201은 접수, 422는 잘못된 입력, 409는 재고 부족이에요.${s.core?'':' 이 모형에서는 결제 거절을 402로 표시해요.'}</p></div>`
+ ${button('run',s.report||s.goals.detected?'다시 검사하기':'테스트 실행','bcta')}
+ ${s.report?`<div class="bcheckrow"><b>시험 조건</b><b>기대 응답 · 재고</b><b>실제 결과</b></div>${s.report.map(row=>`<div class="bcheckrow ${row.ok?'':'bfail'}"><span>${row.title}</span><span>${row.want}</span><strong>${row.ok?'✓':'✕'} ${row.got}</strong></div>`).join('')}<p class="checknote ${pass()?'':'testmiss'}" role="status">${pass()?'모든 검사를 통과했어요. 이제 공개 연습을 할 수 있어요.':'한도보다 1개 많은 주문이 접수됐어요. 아래에서 원인을 비교한 뒤 ‘수정한 코드’를 선택해 다시 검사하세요.'}</p>`:`<div class="bwaiting">${art('check')}<b>${s.core?6:8}개 검사 대기 중</b><p>검사 전에는 공개할 수 없어요.</p></div>`}
+ <p>201은 접수, 422는 잘못된 입력, 409는 재고 부족이에요.${s.core?'':' 이 모형에서는 결제 거절을 402로 표시해요.'}</p>${s.report?compareLimits():''}</div>`
 }
 function stockNotice(){
  const count=left()
@@ -1976,7 +2013,11 @@ function redraw(keep){
  main.innerHTML='<article class="bstudio">'+build()+'</article>'
  if(keep){
  const dest=main.querySelector('[data-bake="'+keep+'"]')
- if(keep.startsWith('pickup-')||keep.startsWith('move-')){
+ if(keep==='applyfix'){
+ const runButton=main.querySelector('[data-bake="run"]')
+ runButton.focus({preventScroll:true});runButton.scrollIntoView({block:'center',behavior:'instant'})
+ }
+ else if(keep.startsWith('pickup-')||keep.startsWith('move-')){
  const id=Number(keep.split('-')[1])
  const paper=main.querySelector('[data-receipt="'+id+'"]')
  if(paper){paper.focus({preventScroll:true});paper.scrollIntoView({block:'center',behavior:'instant'})}
@@ -2010,7 +2051,7 @@ document.addEventListener('click',e=>{
  switch(act){
  case 'reset':s.reset=!s.reset;break
  case 'confirmreset':s=initial();if(step!==1){location.hash=hash(1);return}break
- case 'limit':if(s.limit!==+v){s.limit=+v;s.goals={};s.report=null;s.live=false;s.apiSeen=false;s.apiQty=s.limit;s.apiCarry=0;s.qty=1}break
+ case 'limit':if(s.limit!==+v){s.limit=+v;s.goals={};s.report=null;s.live=false;s.apiSeen=false;s.apiQty=s.limit;s.apiCarry=0;s.trialOffset=1;s.qty=1}break
  case 'apiqty':s.apiQty=+v;s.apiSeen=false;break
  case 'send':s.apiSeen=true;if(s.apiQty>=1&&s.apiQty<=s.limit)s.apiCarry=s.qty=s.apiQty;break
  case 'hour':if(s.time!==+v)s.apiSeen=false;s.time=+v;break
@@ -2034,7 +2075,9 @@ document.addEventListener('click',e=>{
  }
  case 'move':{const o=s.orders.find(row=>row.id===+v);if(step===6&&s.goals.opened&&o.status===1)s.goals.collected=true;if(!o.status){o.notify=hasExtras();prepare(o)}else o.status=2;break}
  case 'skip':s.core=true;s.live=false;s.report=null;location.hash=hash(5);return
- case 'bug':s.bad=v==='true';s.report=null;s.live=false;break
+ case 'applyfix':s.bad=false;s.report=null;s.live=false;s.trialOffset=1;break
+ case 'trial':s.trialOffset=+v-s.limit;break
+ case 'bug':if(s.bad!==(v==='true')){s.bad=v==='true';s.report=null;s.live=false;s.trialOffset=1}break
  case 'run':run();break
  case 'live':if(pass())s.live=!s.live;break
  }
