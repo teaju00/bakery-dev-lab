@@ -742,6 +742,16 @@ nav a[aria-current]{box-shadow:inset 3px 0 #5366e0}
 @media(min-width:781px){.entry>[data-quizback]{display:none}}
 
 
+.scopeNote{background:#f7f9ff;border:1px solid #d6e0fc;border-radius:14px;margin:0 0 16px;padding:15px;color:#203559;font-size:15px}
+.scopeNote p{margin:6px 0 0;color:#465675;font-size:14px;line-height:1.6}
+.scopeOptions{display:flex;gap:8px;margin:9px 0}
+.scopeOptions button{flex:1;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;justify-content:center;background:white;font-size:14px;border:1px solid #d3ddef;border-radius:12px;color:#3c4a65;padding:10px 6px}
+.scopeOptions button[aria-pressed=true]{background:#e5ecff;box-shadow:inset 0 0 0 1px #4055c3;border-color:#4055c3;color:#283fbb}
+.scopeOptions button[aria-pressed=true] b:before{content:'✓ '}
+.scopeOptions small{display:block;font-size:13px}
+@media(max-width:540px){.scopeNote{padding:12px}.scopeOptions button{flex-direction:column;font-size:13px}.scopeOptions small{font-size:12px}.scopeNote p{font-size:13px}}
+
+
 </style>
 </head>
 <body>
@@ -1708,7 +1718,7 @@ const unit=3000,base=8
 const initial=()=>({goals:{},batch:1,limit:2,qty:1,time:17,apiQty:2,apiSeen:false,apiCarry:0,trialOffset:1,orders:[],pay:'shop',payFail:false,notify:true,alert:'',bad:false,report:null,live:false,panel:'customer',core:false,reset:false})
 let s=initial(),step=1
 const left=()=>base*s.batch-s.orders.reduce((acc,o)=>acc+o.qty,0)
-const hasExtras=()=>step>=4&&!s.core
+const hasExtras=()=>step===4||step===6&&!s.core
 const rule=()=>`우유 식빵 한 종류, 한 개 ${cash(unit)}, 첫 준비 수량 ${base}개, 주문 한 건당 ${s.limit===1?'1개':'1~'+s.limit+'개'}, 수령은 16·17·18시`
 const api=()=>`POST /orders에 productId, qty, pickupHour를 보내고 로그인 회원은 서버에서 확인해. 성공은 201과 주문 번호·합계·남은 재고, 수량 오류는 422, 재고 부족은 409로 응답해.`
 const mvp=()=>`${rule()}. 손님은 수량과 수령 시각을 고르고, 주문 번호를 받아 매장에서 결제해. ${api()}`
@@ -1735,7 +1745,7 @@ function content(){
   `POST /orders · ${L===1?'1':'1~'+L}개 · 성공 201 · 수량 오류 422 · 재고 부족 409<br>${trialSummary()}`,
   `매장 결제 MVP · 주문 번호와 재고를 갱신해요. ${record?'최근 주문 #'+record.id+' · '+record.qty+'개':'아직 예약이 없어요.'}`,
   s.core?'매장 결제 MVP의 수량과 재고 규칙':'매장 결제 + 선결제 거절 시 재고 보존 + 준비 알림 1회',
-  `${testline()} · ${pass()?'모의 공개 가능':'검증을 통과하면 공개할 수 있어요.'}`
+  `${s.core?'기본판 · 매장 결제':'확장판 · 매장 결제와 선결제, 알림'}<br>${testline()} · ${pass()?(s.live?'현재 모의 영업 중':'모의 공개 가능'):'검증을 통과하면 공개할 수 있어요.'}`
  ][step-1]
  const ask=[
   `동네 빵집 예약 앱의 첫 버전을 기획해 줘. ${rule()}. 결제는 매장에서 해. 손님이 빵을 고르고 번호를 받아 찾아가는 흐름을 간단한 화면 초안으로 그려 줘. 수량과 품절에 관한 인수 조건, 이번에 뺄 기능도 적어 줘.`,
@@ -1743,13 +1753,13 @@ function content(){
   `다음 API 명세로 빵집 예약 앱의 동작하는 단일 HTML을 만들어 줘. ${mvp()} 초기 수량은 ${s.apiCarry||1}개로 설정해. 수량을 바꾸면 합계도 즉시 바꿔 줘. 서버는 브라우저 안에서 모의로 구현해. 확정 전 합계를 보여 주고 성공한 경우에만 재고를 차감해. 품절과 수량 오류가 나면 이유를 표시해. 품절되면 기존 주문을 유지한 채 매장에서 8개를 더 구울 수 있게 해. 새로고침해도 같은 탭에서 실습을 계속할 수 있게 해.`,
   `기존 예약 앱에 기능을 추가해 줘. ${mvp()} 매장 결제를 유지하면서 모의 선결제 선택과 승인·거절 시험을 추가해. 거절 시에는 재고와 주문 수가 바뀌면 안 돼. 매장에서 준비 완료를 누르면 주문마다 수령 알림을 한 번만 보내. 손님 화면에는 수령 전인 알림을 수령 시각순으로 보여 주고, 각 알림에서 해당 매장 주문으로 이동할 수 있게 해. 실제 결제나 문자 발송은 하지 마.`,
   `이 앱과 같은 주문 함수를 별도 시험 데이터로 검증해 줘. ${mvp()} ${extra()} 0개, 1개, ${L===1?'잘못된 시각':L+'개'}, ${L+1}개, 소수, 재고 부족을 포함하고 각 경우의 응답과 잔여 재고를 기대값과 비교해 줘. 한도에 실수로 1개를 더한 코드와 정상 코드를 비교해 줘. 한도와 같거나 1개, 2개 많은 주문을 각각 보내고 남는 빵을 그림으로 보여 줘. 실패하면 원인과 최소 수정안을 적고 다시 검사해. 실제 주문 기록은 보존해.`,
-  `주문 앱의 모의 출시 절차와 매장 운영 화면을 만들어 줘. ${rule()}. ${extra()} 현재 검사 결과는 ${testline()}야. 하나라도 실패하거나 실행 전이면 공개를 막아 줘. 전부 통과하면 로컬에서만 공개 상태로 바꾸고, 주문별 접수·준비·수령과 남은 재고를 보여 줘. 접수를 중지해도 기존 주문을 보관하고 준비 알림 확인과 수령은 허용해 줘.`
+  `주문 앱의 모의 출시 절차와 매장 운영 화면을 만들어 줘. ${rule()}. ${extra()} ${s.core?'기본판':'확장판'}의 현재 검사 결과는 ${testline()}야. 하나라도 실패하거나 실행 전이면 공개를 막아 줘. 전부 통과하면 로컬에서만 공개 상태로 바꾸고, 주문별 접수·준비·수령과 남은 재고를 보여 줘. 접수를 중지해도 기존 주문을 보관하고 준비 알림 확인과 수령은 허용해 줘.`
  ][step-1]
  const next=[
   `‘한 건당 최대 ${L}개’가 다음 요청문의 수량 조건이 돼요. ${L+1}개를 보내서 거절되는지 시험해 보세요.`,
   `201이면 예약 번호를 보여 주고 422면 수량을 고치게 해요. 시험 주문에서 수량만 가져와요. 3단계에서 ‘예약하기’를 눌러야 매장 주문이 생겨요.<br><b>${trialSummary()}</b>`,
-  '주문 번호는 결제와 알림을 연결하는 기준이에요. 매장 결제만 필요하다면 바로 테스트할 수도 있어요.',
-  '거절된 결제에서 재고가 그대로였는지, 준비 알림을 중복 발송하지 않는지 다음 단계에서 자동으로 검사해요.',
+  '주문 번호는 결제와 알림을 연결하는 기준이에요. 매장 결제만 쓰려면 아래에서 기본판을 검증하세요. 버전을 바꾸면 기존 주문을 남기고 재검사 전까지 접수를 멈춰요.',
+  '거절된 결제에서 재고가 그대로였는지, 준비 알림을 중복 발송하지 않는지 확장판 검사에서 확인해요.',
   pass()?'모든 검사를 통과했어요. 이 보고서가 다음 단계에서 공개를 허용하는 조건이에요.':'실패가 남아 있으면 다음 단계의 공개 버튼이 잠겨요. 수정 후 검사 결과를 다시 넘겨 주세요.',
   '남은 주문과 수령 기록을 다음 기획에 활용해요. 미수령이 생겼다면 이유를 조사한 뒤 안내 시점을 바꿔 보세요.'
  ][step-1]
@@ -1781,7 +1791,7 @@ function run(){
  prepare(fake);prepare(fake)
  s.report.push({title:'준비 두 번 처리',want:'알림 1회',got:'알림 '+fake.alerts+'회',ok:fake.alerts===1})
  }
- s.live=false
+ if(!pass())s.live=false
 }
 // Save only the synthetic order model for this tab. Recreate the validation report from the rules.
 const tabKey='bakery-model-v1'
@@ -1994,7 +2004,22 @@ function preview(){
  '오류 넣기 → 테스트 실행 → 수정한 코드 → 다시 검사하기',
  '모의 공개 후 주문을 넣고 매장에서 수령까지 처리하세요.'
  ][step-1]
- return `<div class="bcanvas mode${step}"><div class="btitle"><b>${versions[step-1]}</b><span>${step} / 6</span></div><p class="instruction">${action}</p>${taskline()}<div class="bdevice ${[3,4,6].includes(step)?'shopmode':''}">${step===1?first():step===2?apiPreview():step===5?report():app()}</div></div>`
+ return `<div class="bcanvas mode${step}"><div class="btitle"><b>${step>=5?(s.core?'기본판 · ':'확장판 · '):''}${versions[step-1]}</b><span>${step} / 6</span></div><p class="instruction">${action}</p>${taskline()}<div class="bdevice ${[3,4,6].includes(step)?'shopmode':''}">${step===1?first():step===2?apiPreview():step===5?report():app()}</div></div>`
+}
+function selectVersion(core){
+ if(s.core===core)return
+ s.core=core
+ s.report=null
+ s.live=false
+ for(const k of ['detected','fixed','opened','collected'])s.goals[k]=false
+}
+function versionGuide(){
+ if(step===4&&s.core)return `<div class="scopeNote"><b>확장판 미리 보기</b><p>현재 매장 결제만 쓰는 기본판이에요. 이 화면을 둘러봐도 기본판 검사는 유지돼요. 실습 주문은 두 버전이 공유해요.</p><p>아래 ‘확장판 검증하기’를 누르면 기본판 접수를 멈추고 검사 대상을 바꿔요.</p></div>`
+ if(step===5)return `<div class="scopeNote"><b>어떤 버전을 검사할까요?</b>
+ <div class="scopeOptions">${button('version-basic','<b>기본판 · 6개</b><small>매장 결제</small>','',false,s.core)}
+ ${button('version-plus','<b>확장판 · 8개</b><small>결제 거절과 알림 추가</small>','',false,!s.core)}</div>
+ <p>${s.core?'수량과 수령 시각, 재고를 검사해요.':'기본 검사 6개에 선결제 거절과 알림 중복 검사 2개를 더해요.'} 버전을 바꾸면 주문은 남고, 다시 검사하기 전까지 접수는 멈춰요.</p></div>`
+ return ''
 }
 function build(){
  const {ask,input,per,next,desc}=content()
@@ -2003,6 +2028,7 @@ function build(){
  <h1>AI와 빵집 예약 앱 만들기</h1>
  <div class="phasebar baking" aria-label="개발 단계 선택">${labels.map((v,i)=>`<a href="${hash(i+1)}" ${step===i+1?'aria-current="step"':''}>${walked(i+1)?'<strong class="walked" aria-label="실습 완료">'+icon('tick',14)+'</strong>':''}${miniature(i)}<span><i>${i+1}</i>${v}</span></a>`).join('')}</div>
  <div class="bheading"><h2>${titles[step-1]}</h2><p>${desc}</p></div>
+ ${versionGuide()}
  <div class="bshort" role="group" aria-label="실습 바로가기"><button data-moveblock=".bguide">${icon('spark',15)} AI 요청</button><button data-moveblock=".bdeliver">${icon('grid',15)} 결과 예시</button><button data-moveblock=".bcanvas">${icon('hand',15)} 직접 실습</button></div>
  <div class="bcolumns"><div class="bguide">
  <div class="bsrc"><small>${step===1?'시작 자료':(step===5&&s.core?'3':step-1)+'단계에서 받은 자료'} · ${per}</small><div>${input}</div></div>
@@ -2012,7 +2038,7 @@ function build(){
  </div>${preview()}</div>
  <div class="bnav">${step>1?go(step===5&&s.core?3:step-1,icon('left',14)+' 이전 단계','blink'):'<span></span>'}
  ${step===3?button('skip','매장 결제만 검증하기','blink'):''}
- ${step<6?go(step+1,(step===5&&!pass()?'공개 조건 확인':labels[step]+' 단계로')+' '+icon('arrow',16),'bnext'):go(1,'다음 버전 기획하기 '+icon('arrow',16),'bnext')}</div>
+ ${step===4&&s.core?button('expandcheck','확장판 검증하기 '+icon('arrow',16),'bnext'):step<6?go(step+1,(step===5&&!pass()?'공개 조건 확인':labels[step]+' 단계로')+' '+icon('arrow',16),'bnext'):go(1,'다음 버전 기획하기 '+icon('arrow',16),'bnext')}</div>
  <div class="bnotes">${step===6?`<div class="bask prompt"><div class="bsplit"><b>운영 기록을 다음 기획으로</b><button class="copier">${icon('copy',15)} 복사</button></div><p>오늘 총 ${s.batch*base}개를 구웠고 접수 ${s.orders.length}건, 수령 ${score()}건, 남은 식빵 ${left()}개야. 이 기록만으로 원인을 단정하지 말고 손님에게 확인할 질문과 다음 버전에서 시험할 개선안 한 가지를 제안해 줘. 성공 기준도 적어 줘.</p></div>`:''}
  <b>이 단계에 쓰는 용어와 실전 문제</b><div>${targets.map(n=>'<a href="#'+n+'">'+num(course.index(n))+' '+book[n-1].t+' '+icon('right',13)+'</a>').join('')}</div>
  <p>같은 AI 대화에서 순서대로 사용하세요. 새 대화라면 앞 단계의 결과와 작성한 코드를 함께 첨부하세요. 화면은 미리 만든 예시로 동작합니다. 서버 연결, 결제, 알림, 배포는 모두 모의로 진행합니다. ${storageOK?'같은 탭에서 새로고침해도 주문과 실습 단계가 유지됩니다. 처음부터 해 보려면 실습 초기화를 누르세요.':'현재 브라우저는 탭 저장을 허용하지 않아요. 새로고침하면 실습이 초기화됩니다.'}</p></div>`
@@ -2048,7 +2074,6 @@ function redraw(keep){
 }
 function render(n){
  step=n
- if(n===4&&s.core){s.core=false;s.report=null;s.live=false}
  s.alert='';s.reset=false;if(restored!==n)s.panel='customer';restored=0
  document.title=labels[step-1]+' · AI와 빵집 예약 앱 만들기'
  all('nav a').forEach(a=>a.removeAttribute('aria-current'))
@@ -2087,7 +2112,8 @@ document.addEventListener('click',e=>{
  s.alert=`✓ 예약 #${id} · ${s.time}시 수령 · ${s.qty}개 · ${cash(res.total)}`;break
  }
  case 'move':{const o=s.orders.find(row=>row.id===+v);if(step===6&&s.goals.opened&&o.status===1)s.goals.collected=true;if(!o.status){o.notify=hasExtras();prepare(o)}else o.status=2;break}
- case 'skip':s.core=true;s.live=false;s.report=null;location.hash=hash(5);return
+ case 'version':selectVersion(v==='basic');break
+ case 'expandcheck':case 'skip':selectVersion(act==='skip');location.hash=hash(5);return
  case 'applyfix':s.bad=false;s.report=null;s.live=false;s.trialOffset=1;break
  case 'trial':s.trialOffset=+v-s.limit;break
  case 'bug':if(s.bad!==(v==='true')){s.bad=v==='true';s.report=null;s.live=false;s.trialOffset=1}break
